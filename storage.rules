@@ -1,0 +1,27 @@
+rules_version = '2';
+
+// Meeting audio is readable and writable only by members of its group.
+// The path is fixed by the app: meetings/{groupId}/{meetingId}/audio.m4a.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isGroupMember(groupId) {
+      return request.auth != null
+        && request.auth.uid in firestore.get(
+          /databases/(default)/documents/groups/$(groupId)
+        ).data.memberIds;
+    }
+
+    match /meetings/{groupId}/{meetingId}/audio.m4a {
+      allow read: if isGroupMember(groupId);
+      allow create, update: if isGroupMember(groupId)
+        && request.resource.size < 100 * 1024 * 1024
+        && request.resource.contentType.matches('audio/.*');
+      allow delete: if isGroupMember(groupId);
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

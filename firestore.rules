@@ -1,0 +1,174 @@
+rules_version = '2';
+
+// Security model:
+//  * Every meeting, transcript, decision and action item stores a denormalised
+//    `memberIds` snapshot. Reads are allowed only when the caller is in it.
+//  * Group membership is the source of truth for who can write. The Cloud
+//    Function `joinGroupWithCode` is the only way to become a member, so a
+//    non-member never needs read access to a group to use an invite code.
+//  * Action-item owners may only change the status of their own task. Admins
+//    can edit the rest.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function groupData(groupId) {
+      return get(/databases/$(database)/documents/groups/$(groupId)).data;
+    }
+
+    function isGroupMember(groupId) {
+      return signedIn() && uid() in groupData(groupId).get('memberIds', []);
+    }
+
+    function isGroupAdmin(groupId) {
+      return signedIn() && (
+        groupData(groupId).get('ownerId', '') == uid() ||
+        uid() in groupData(groupId).get('adminIds', [])
+      );
+    }
+
+    function currentGroupMembers(groupId) {
+      return groupData(groupId).get('memberIds', []);
+    }
+
+    function changedOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    function canReadMeeting(data) {
+      return signedIn() && uid() in data.get('memberIds', []);
+    }
+
+    function meetingEditableFields() {
+      return [
+        'status',
+        'startedAt',
+        'endedAt',
+        'durationSeconds',
+        'audioStoragePath',
+        'audioUrl',
+        'transcriptStatus',
+        'analysisStatus',
+        'analysisDraft',
+        'summary',
+        'keyPoints',
+        'openQuestions',
+        'minutesConfirmed',
+        'confirmedAt',
+        'confirmedBy',
+        'processingError',
+        'aiModel',
+        'consentUserIds',
+        'consentedAt',
+        'memberIds',
+        'updatedAt'
+      ];
+    }
+
+    // ------------------------------------------------------------------ users
+    match /users/{userId} {
+      // Profiles form the workspace directory used by "add member by email".
+      // Do not store secrets here (push tokens live in /pushTokens).
+      allow read: if signedIn();
+      allow create, update: if signedIn() && uid() == userId
+        && request.resource.data.uid == userId;
+      allow delete: if false;
+    }
+
+    match /pushTokens/{userId} {
+      allow read, write: if signedIn() && uid() == userId;
+    }
+
+    // ----------------------------------------------------------------- groups
+    match /groups/{groupId} {
+      allow get, list: if isGroupMember(groupId);
+      allow create: if signedIn()
+        && request.resource.data.ownerId == uid()
+        && uid() in request.resource.data.get('memberIds', [])
+        && request.resource.data.inviteCode is string
+        && request.resource.data.inviteCode.size() >= 6;
+      allow update: if isGroupAdmin(groupId)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.inviteCode == resource.data.inviteCode;
+      allow delete: if signedIn() && resource.data.ownerId == uid();
+
+      match /members/{memberId} {
+        allow read: if isGroupMember(groupId);
+        allow create, update, delete: if isGroupAdmin(groupId);
+      }
+    }
+
+    // --------------------------------------------------------------- meetings
+    match /meetings/{meetingId} {
+      allow get, list: if canReadMeeting(resource.data);
+      allow create: if signedIn()
+        && request.resource.data.createdBy == uid()
+        && isGroupMember(request.resource.data.groupId)
+        && request.resource.data.memberIds == currentGroupMembers(request.resource.data.groupId);
+      allow update: if signedIn()
+        && request.resource.data.memberIds == currentGroupMembers(resource.data.groupId)
+        && (
+          isGroupAdmin(resource.data.groupId) ||
+          (uid() in resource.data.get('memberIds', [])
+            && changedOnly(meetingEditableFields()))
+        );
+      allow delete: if signedIn() && (
+        resource.data.createdBy == uid() || isGroupAdmin(resource.data.groupId)
+      );
+    }
+
+    // ------------------------------------------------------------- transcripts
+    match /transcripts/{meetingId} {
+      allow get, list: if canReadMeeting(resource.data);
+      allow create, update: if isGroupMember(request.resource.data.groupId)
+        && request.resource.data.memberIds == currentGroupMembers(request.resource.data.groupId);
+      allow delete: if signedIn() && (
+        uid() in resource.data.get('memberIds', []) || isGroupAdmin(resource.data.groupId)
+      );
+    }
+
+    // --------------------------------------------------------------- decisions
+    match /decisions/{decisionId} {
+      allow get, list: if canReadMeeting(resource.data);
+      allow create: if isGroupMember(request.resource.data.groupId)
+        && request.resource.data.confirmed == true
+        && request.resource.data.memberIds == currentGroupMembers(request.resource.data.groupId);
+      allow update, delete: if signedIn() && isGroupAdmin(resource.data.groupId);
+    }
+
+    // ------------------------------------------------------------ action items
+    match /actionItems/{itemId} {
+      allow get, list: if canReadMeeting(resource.data);
+      allow create: if isGroupMember(request.resource.data.groupId)
+        && request.resource.data.confirmed == true
+        && request.resource.data.memberIds == currentGroupMembers(request.resource.data.groupId)
+        && (
+          request.resource.data.ownerId == null ||
+          request.resource.data.ownerId in currentGroupMembers(request.resource.data.groupId)
+        )
+        && request.resource.data.status in ['open', 'inProgress', 'done'];
+      allow update: if signedIn()
+        && request.resource.data.memberIds == currentGroupMembers(resource.data.groupId)
+        && (
+          isGroupAdmin(resource.data.groupId) ||
+          (
+            resource.data.ownerId == uid() &&
+            changedOnly(['status', 'completedAt', 'updatedAt', 'updatedBy'])
+          )
+        );
+      allow delete: if signedIn() && isGroupAdmin(resource.data.groupId);
+    }
+
+    // Everything else is closed by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
