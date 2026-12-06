@@ -52,6 +52,7 @@ app.*.map.json
 # ---------------------------------------------------------------------------
 # Local secrets and environment configuration (never commit these)
 # ---------------------------------------------------------------------------
+env.json
 .env
 .env.*
 !.env.example

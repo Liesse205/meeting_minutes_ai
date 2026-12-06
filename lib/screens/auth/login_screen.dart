@@ -5,10 +5,7 @@ import '../../core/routing/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
-import '../../services/app_services.dart';
-import '../../services/demo/demo_seed.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/app_card.dart';
 import '../../widgets/app_text_field.dart';
 import 'auth_scaffold.dart';
 
@@ -48,17 +45,9 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _signInWithDemo() async {
-    _email.text = DemoSeed.demoEmail;
-    _password.text = DemoSeed.demoPassword;
-    setState(() {});
-    await _submit();
-  }
-
   @override
   Widget build(BuildContext context) {
     final AuthProvider auth = context.watch<AuthProvider>();
-    final AppServices services = context.read<AppServices>();
 
     return AuthScaffold(
       title: 'Welcome back',
@@ -164,19 +153,6 @@ class _LoginScreenState extends State<LoginScreen> {
               onPressed: () =>
                   Navigator.of(context).pushNamed(AppRoutes.register),
             ),
-            if (services.isSandbox) ...<Widget>[
-              const SizedBox(height: 22),
-              NoticeBanner(
-                title: 'Offline sandbox workspace',
-                icon: Icons.science_outlined,
-                message:
-                    'Firebase is not configured in this build, so data is stored on this device. '
-                    'Sign in with the demo workspace (${DemoSeed.demoEmail} / ${DemoSeed.demoPassword}) '
-                    'or create your own empty account.',
-                actionLabel: 'Use the demo workspace',
-                onAction: auth.busy ? null : _signInWithDemo,
-              ),
-            ],
           ],
         ),
       ),

@@ -15,7 +15,6 @@ import '../../providers/auth_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/meeting_provider.dart';
 import '../../providers/profile_provider.dart';
-import '../../services/app_services.dart';
 import '../../widgets/action_item_tile.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_feedback.dart';
@@ -36,7 +35,6 @@ class DashboardScreen extends StatelessWidget {
     final MeetingProvider meetingProvider = context.watch<MeetingProvider>();
     final ActionItemProvider taskProvider = context.watch<ActionItemProvider>();
     final GroupProvider groupProvider = context.watch<GroupProvider>();
-    final AppServices services = context.read<AppServices>();
 
     final AppUser? user = profileProvider.profile ?? auth.user;
     final String uid = user?.uid ?? '';
@@ -119,20 +117,6 @@ class DashboardScreen extends StatelessWidget {
                       groupProvider.reload();
                     },
                   ),
-                ),
-              ),
-            if (services.isSandbox)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: NoticeBanner(
-                  title: 'Offline sandbox',
-                  icon: Icons.science_outlined,
-                  color: AppColors.warning,
-                  background: AppColors.warningLight,
-                  message:
-                      services.bootMessage ??
-                      'Firebase is not configured, so this build stores its data on the '
-                          'device. AI transcription and Gemini analysis need the cloud backend.',
                 ),
               ),
             Text(

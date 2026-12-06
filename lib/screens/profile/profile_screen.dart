@@ -44,20 +44,6 @@ class ProfileScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: <Widget>[
-          if (services.isSandbox)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: NoticeBanner(
-                title: 'Offline sandbox',
-                icon: Icons.science_outlined,
-                color: AppColors.warning,
-                background: AppColors.warningLight,
-                message:
-                    services.bootMessage ??
-                    'This build stores its data on the device. AI transcription and Gemini '
-                        'analysis require the Firebase backend.',
-              ),
-            ),
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
