@@ -184,9 +184,9 @@ flowchart TB
 
 ## Download
 
-| QR Code |                                                                                                   Installer Package                                                                                                    |
-| :---: |:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|
-| <img src="docs/qr-android.png" alt="Android APK QR Code" width="160" /><br />Scan with a phone camera to fetch the build | [Get `app-release.apk` (62.1 MB)](https://github.com/Liesse205/meeting_minutes_ai/releases/download/v1.0.0/app-release.apk)<br />[Release v1.0.0](https://github.com/Liesse205/meeting_minutes_ai/releases/tag/v1.0.0) |
+| QR Code | Installer Package |
+| :---: | :---: |
+| <img src="docs/qr-android.png" alt="Android APK QR Code" width="160" /><br />Scan with your camera to fetch the build | **Get the Android app**<br /><br /><a href="https://github.com/Liesse205/meeting_minutes_ai/releases/download/v1.0.0/app-release.apk"><img src="https://img.shields.io/badge/GET%20INSTALLER%20APK-16221e?style=for-the-badge&logo=android&logoColor=white" alt="Get Installer APK" /></a><br /><br />62.1 MB · [Release v1.0.0](https://github.com/Liesse205/meeting_minutes_ai/releases/tag/v1.0.0) |
 
 ---
 
