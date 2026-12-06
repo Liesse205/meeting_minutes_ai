@@ -1,0 +1,41 @@
+flowchart TB
+    User(["User<br/>organiser or attendee"])
+
+    App["Flutter frontend<br/>onboarding · groups · meetings<br/>consent · AI review · tasks · search"]
+    Services["Flutter frontend<br/>service layer: auth · group · meeting<br/>task · search · PDF · notifications"]
+    Reminders["Flutter frontend<br/>local reminders, 09:00 deadlines"]
+    Pdf["Flutter frontend<br/>minutes PDF, generated on device"]
+
+    Auth["Firebase<br/>Authentication<br/>email/password · session restore"]
+    Store[("Firebase<br/>Cloud Firestore<br/>users · groups · meetings<br/>transcripts · decisions · actionItems")]
+    Bucket[("Firebase<br/>Cloud Storage<br/>meetings/{groupId}/{meetingId}/audio.m4a")]
+    Fns["Firebase<br/>Cloud Functions<br/>transcribe · analyze · search<br/>join group · weekly reminders"]
+    FCM["Firebase<br/>Cloud Messaging<br/>weekly task digest"]
+
+    Gemini["Gemini AI<br/>gemini-2.5-flash · Files API"]
+    Share["External<br/>Android share sheet · print dialog"]
+
+    User -->|"interact · consent"| App
+    App <--> Services
+    Services <-->|"sign-in · identity"| Auth
+    Services <-->|"live data & writes"| Store
+    Services -->|"audio upload"| Bucket
+    Services <-->|"callable functions"| Fns
+    Bucket -->|"reads audio"| Fns
+    Fns <-->|"audio · transcript · JSON"| Gemini
+    Fns -->|"draft & confirmed minutes"| Store
+    Fns -->|"weekly digest"| FCM
+    FCM -.->|"push"| App
+    Services -->|"schedule"| Reminders
+    Services -->|"export"| Pdf
+    Pdf --> Share
+
+    classDef client fill:#EFF6FF,stroke:#3B82F6,color:#0F172A
+    classDef backend fill:#FFFBEB,stroke:#D97706,color:#0F172A
+    classDef ai fill:#F5F3FF,stroke:#7C3AED,color:#0F172A
+    classDef external fill:#F8FAFC,stroke:#64748B,color:#0F172A
+
+    class App,Services,Reminders,Pdf client
+    class Auth,Store,Bucket,Fns,FCM backend
+    class Gemini ai
+    class Share external

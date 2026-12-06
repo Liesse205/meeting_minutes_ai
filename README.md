@@ -42,8 +42,6 @@ AI is a drafting assistant, not an author. Owners are only accepted when they ma
 - Editable profile with name, job title and notification preference.
 - Password reset flow.
 
-![Login](docs/screenshots/01-onboarding.png)                        ![Homescreen](docs/screenshots/homescreen.png)
-
 ### Groups and collaboration
 
 - Create a group workspace with a unique six-character invite code.
@@ -53,7 +51,6 @@ AI is a drafting assistant, not an author. Owners are only accepted when they ma
 - Group details with members, invite code and meeting history.
 - Team progress dashboard: completion rate, overdue work and workload per member.
 
-![Groups](docs/screenshots/04-groups.png)                             ![Details](docs/screenshots/05-group-details.png)
 
 ### Meeting management
 
@@ -64,7 +61,6 @@ AI is a drafting assistant, not an author. Owners are only accepted when they ma
 - Stage-by-stage processing screen (upload → transcribe → analyse).
 - Manual transcript paste/import when AI transcription is unavailable, so the rest of the workflow still works.
 
-![Meeting](docs/screenshots/07-create-meeting.png)
 
 ### AI meeting intelligence
 
@@ -77,7 +73,6 @@ AI is a drafting assistant, not an author. Owners are only accepted when they ma
 - Confirmation commits decisions and action items atomically and marks the meeting completed.
 - AI draft view, confirmed minutes view and PDF export (share or print).
 
-![AI](docs/screenshots/ai-minutes.png)
 
 ### Task management
 
@@ -86,8 +81,6 @@ AI is a drafting assistant, not an author. Owners are only accepted when they ma
 - "My tasks" filters for outstanding, overdue and completed work.
 - Task details with activity and owner/admin status changes.
 - Carryover of unfinished tasks from earlier meetings, shown as a live query rather than copied documents.
-
-![Tasks](docs/screenshots/15-my-tasks.png)                         ![Tasks](docs/screenshots/16-task-details.png)
 
 ### Search and productivity
 
@@ -100,17 +93,100 @@ AI is a drafting assistant, not an author. Owners are only accepted when they ma
 
 ---
 
+### Screenshots
+
+<table>
+  <thead>
+    <tr>
+      <th align="center">Onboarding / Login</th>
+      <th align="center">Homescreen</th>
+      <th align="center">Groups</th>
+      <th align="center">Group Details</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center"><img src="docs/screenshots/01-onboarding.png" alt="Onboarding / Login" width="200" /></td>
+      <td align="center"><img src="docs/screenshots/homescreen.png" alt="Homescreen" width="200" /></td>
+      <td align="center"><img src="docs/screenshots/04-groups.png" alt="Groups" width="200" /></td>
+      <td align="center"><img src="docs/screenshots/05-group-details.png" alt="Group Details" width="200" /></td>
+    </tr>
+  </tbody>
+  <thead>
+    <tr>
+      <th align="center">Create Meeting</th>
+      <th align="center">AI Minutes</th>
+      <th align="center">My Tasks</th>
+      <th align="center">Task Details</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center"><img src="docs/screenshots/07-create-meeting.png" alt="Create Meeting" width="200" /></td>
+      <td align="center"><img src="docs/screenshots/ai-minutes.png" alt="AI Minutes" width="200" /></td>
+      <td align="center"><img src="docs/screenshots/15-my-tasks.png" alt="My Tasks" width="200" /></td>
+      <td align="center"><img src="docs/screenshots/16-task-details.png" alt="Task Details" width="200" /></td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## Application Data Flow
+
+The steps below show how a recording becomes confirmed, shareable minutes: the Flutter client records and reviews, Firebase stores and synchronises, and Cloud Functions broker every Gemini call so the API key never reaches the device.
+
+```mermaid
+flowchart TB
+    User(["User<br/>organiser or attendee"])
+
+    App["Flutter frontend<br/>onboarding · groups · meetings<br/>consent · AI review · tasks · search"]
+    Services["Flutter frontend<br/>service layer: auth · group · meeting<br/>task · search · PDF · notifications"]
+    Reminders["Flutter frontend<br/>local reminders, 09:00 deadlines"]
+    Pdf["Flutter frontend<br/>minutes PDF, generated on device"]
+
+    Auth["Firebase<br/>Authentication<br/>email/password · session restore"]
+    Store[("Firebase<br/>Cloud Firestore<br/>users · groups · meetings<br/>transcripts · decisions · actionItems")]
+    Bucket[("Firebase<br/>Cloud Storage<br/>meetings/{groupId}/{meetingId}/audio.m4a")]
+    Fns["Firebase<br/>Cloud Functions<br/>transcribe · analyze · search<br/>join group · weekly reminders"]
+    FCM["Firebase<br/>Cloud Messaging<br/>weekly task digest"]
+
+    Gemini["Gemini AI<br/>gemini-2.5-flash · Files API"]
+    Share["External<br/>Android share sheet · print dialog"]
+
+    User -->|"interact · consent"| App
+    App <--> Services
+    Services <-->|"sign-in · identity"| Auth
+    Services <-->|"live data & writes"| Store
+    Services -->|"audio upload"| Bucket
+    Services <-->|"callable functions"| Fns
+    Bucket -->|"reads audio"| Fns
+    Fns <-->|"audio · transcript · JSON"| Gemini
+    Fns -->|"draft & confirmed minutes"| Store
+    Fns -->|"weekly digest"| FCM
+    FCM -.->|"push"| App
+    Services -->|"schedule"| Reminders
+    Services -->|"export"| Pdf
+    Pdf --> Share
+
+    classDef client fill:#EFF6FF,stroke:#3B82F6,color:#0F172A
+    classDef backend fill:#FFFBEB,stroke:#D97706,color:#0F172A
+    classDef ai fill:#F5F3FF,stroke:#7C3AED,color:#0F172A
+    classDef external fill:#F8FAFC,stroke:#64748B,color:#0F172A
+
+    class App,Services,Reminders,Pdf client
+    class Auth,Store,Bucket,Fns,FCM backend
+    class Gemini ai
+    class Share external
+```
+
+---
+
 ## Download
 
-<p>
-  <a href="https://github.com/Liesse205/meeting_minutes_ai/releases/latest">
-    <img alt="Download the latest APK" src="https://img.shields.io/badge/Download-APK%20v1.0.0-2EA44F?logo=android&logoColor=white">
-  </a>
-</p>
-
-- **Release page:** https://github.com/Liesse205/meeting_minutes_ai/releases/latest
-- **APK filename:** `app-release.apk`
-- **Verified local artifact:** `build/app/outputs/flutter-apk/app-release.apk` — **62.1 MB** (65,134,336 bytes)
+| QR Code |                                                                                                   Installer Package                                                                                                    |
+| :---: |:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|
+| <img src="docs/qr-android.png" alt="Android APK QR Code" width="160" /><br />Scan with a phone camera to fetch the build | [Get `app-release.apk` (62.1 MB)](https://github.com/Liesse205/meeting_minutes_ai/releases/download/v1.0.0/app-release.apk)<br />[Release v1.0.0](https://github.com/Liesse205/meeting_minutes_ai/releases/tag/v1.0.0) |
 
 ---
 
