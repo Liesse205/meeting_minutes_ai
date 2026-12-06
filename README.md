@@ -100,14 +100,6 @@ AI is a drafting assistant, not an author. Owners are only accepted when they ma
 
 ---
 
-## Demo
-
-```markdown
-[![Watch the Meeting Minutes AI demo](docs/screenshots/demo-thumbnail.png)](YOUTUBE_VIDEO_URL)
-```
-
----
-
 ## Download
 
 <p>
@@ -121,7 +113,6 @@ AI is a drafting assistant, not an author. Owners are only accepted when they ma
 - **Verified local artifact:** `build/app/outputs/flutter-apk/app-release.apk` — **62.1 MB** (65,134,336 bytes)
 
 ---
-```
 
 ### Folder structure
 
@@ -157,7 +148,6 @@ android/                  Android shell and permissions
 
 **Munyanturire Kaliza Liesse**
 
-**AUCA Innovation Center**
 - **Project:** Mobile Programming Capstone
 - **Category:** Work & Services
 - **Student ID:** `28410`
